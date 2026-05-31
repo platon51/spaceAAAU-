@@ -1,0 +1,146 @@
+<!DOCTYPE html><html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>spaceAAAU GTA</title>
+<style>
+body{margin:0;overflow:hidden;font-family:Arial;background:#000;}
+#ui{position:absolute;top:10px;left:10px;color:white;background:rgba(0,0,0,0.5);padding:10px;border-radius:10px;}
+</style>
+</head>
+<body><div id="ui">
+❤️ Vida: <span id="hp">100</span><br>
+👊 Lobato HP: <span id="bhp">0</span><br>
+👾 Kills: <span id="k">0</span>
+</div><script src="https://cdn.jsdelivr.net/npm/three@0.155.0/build/three.min.js"></script><script>
+
+let scene,camera,renderer;
+let player;
+let enemies=[];
+let boss=null;
+let hp=100;
+let bossHP=0;
+let keys={};
+let kills=0;
+
+init();
+animate();
+
+addEventListener("keydown",e=>keys[e.key.toLowerCase()]=true);
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+
+function init(){
+scene=new THREE.Scene();
+scene.background=new THREE.Color(0x111111);
+
+camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,0.1,1000);
+renderer=new THREE.WebGLRenderer();
+renderer.setSize(innerWidth,innerHeight);
+document.body.appendChild(renderer.domElement);
+
+player=new THREE.Mesh(
+new THREE.BoxGeometry(1,2,1),
+new THREE.MeshBasicMaterial({color:0x00ff00})
+);
+scene.add(player);
+player.position.y=1;
+
+camera.position.set(0,5,10);
+
+for(let i=0;i<10;i++)spawnEnemy();
+spawnBoss();
+}
+
+function spawnEnemy(){
+let e=new THREE.Mesh(
+new THREE.BoxGeometry(1,1,1),
+new THREE.MeshBasicMaterial({color:0xff0000})
+);
+e.position.set((Math.random()-0.5)*20,1,(Math.random()-0.5)*20);
+scene.add(e);
+enemies.push(e);
+}
+
+// 👑 BOSS LOBATO
+function spawnBoss(){
+boss=new THREE.Mesh(
+new THREE.SphereGeometry(3),
+new THREE.MeshBasicMaterial({color:0xffff00})
+);
+boss.position.set(0,3,-10);
+bossHP=30;
+scene.add(boss);
+document.getElementById("bhp").innerText=bossHP;
+}
+
+function bossAI(){
+if(!boss) return;
+
+boss.position.x=Math.sin(Date.now()*0.002)*5;
+
+// chase player
+boss.position.x += (player.position.x-boss.position.x)*0.01;
+boss.position.z += (player.position.z-boss.position.z)*0.01;
+
+if(boss.position.distanceTo(player.position)<2){hp-=2;}
+}
+
+// ATTACK
+addEventListener("keydown",e=>{
+if(e.code=="Space"){
+
+// enemies
+enemies.forEach((en,i)=>{
+if(en.position.distanceTo(player.position)<2){
+scene.remove(en);
+enemies.splice(i,1);
+kills++;
+}
+});
+
+// boss
+if(boss && boss.position.distanceTo(player.position)<3){
+bossHP--;
+document.getElementById("bhp").innerText=bossHP;
+if(bossHP<=0){
+scene.remove(boss);
+boss=null;
+alert("HAS DERROTADO A LOBATO 😈");
+}
+}
+}
+});
+
+function animate(){
+requestAnimationFrame(animate);
+
+if(keys.w)player.position.z-=0.2;
+if(keys.s)player.position.z+=0.2;
+if(keys.a)player.position.x-=0.2;
+if(keys.d)player.position.x+=0.2;
+
+camera.position.x=player.position.x;
+camera.position.z=player.position.z+8;
+camera.position.y=5;
+camera.lookAt(player.position);
+
+// enemies AI
+enemies.forEach(e=>{
+e.position.x+=(player.position.x-e.position.x)*0.01;
+e.position.z+=(player.position.z-e.position.z)*0.01;
+if(e.position.distanceTo(player.position)<1.2)hp--;
+});
+
+bossAI();
+
+if(hp<=0){alert("WASTED 💀");location.reload();}
+
+// UI
+let h=document.getElementById("hp");
+h.innerText=hp;
+document.getElementById("k").innerText=kills;
+
+renderer.render(scene,camera);
+}
+
+</script></body>
+</html>
